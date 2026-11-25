@@ -143,6 +143,15 @@ export function contextRows(ops: DiffOp[], context = CONTEXT): DiffRow[] {
 	return rows;
 }
 
+/** Row where each trecho starts: a run of added or removed rows; side-by-side halves are read together, row by row. */
+export function hunkStarts(...sides: (DiffRow | null)[][]): number[] {
+	const length = Math.max(0, ...sides.map((side) => side.length));
+	const changed = (i: number) => sides.some((side) => side[i]?.kind === "add" || side[i]?.kind === "del");
+	const starts: number[] = [];
+	for (let i = 0; i < length; i++) if (changed(i) && (i === 0 || !changed(i - 1))) starts.push(i);
+	return starts;
+}
+
 /** New-file line numbers of the lines a structuredPatch adds. */
 export function addedLines(hunks: PatchHunk[]): number[] {
 	const lines: number[] = [];
