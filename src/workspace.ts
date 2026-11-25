@@ -157,6 +157,8 @@ export function createWorkspace(
 		const content = await readText(join(repo.root, path));
 		await editing.external(path, content);
 		if (!changes.apply({ path, content, byClaude, tool, justLines, at: now() })) return;
+		// new text means a new trecho list: the old position would point into the wrong one
+		if (hunk?.path === path) hunk = null;
 		if (content === null) files = files.filter((f) => f !== path);
 		else if (!files.includes(path)) files = [...files, path];
 		if (!byClaude) return;

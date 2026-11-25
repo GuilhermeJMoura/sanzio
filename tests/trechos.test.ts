@@ -171,6 +171,24 @@ describe("AC6 n / p only jump in the viewer, with trechos", () => {
 	);
 });
 
+describe("fix: a new claude edit in the open file drops the old trecho i/n", () => {
+	test(
+		"trecho 2/3, then claude writes a 4th trecho: the hint goes, the next n counts four",
+		async () => {
+			run = await openTrechos("marked");
+			await jump(run, "n", "row27", "trecho 2/3");
+			await run.claude({ op: "edit", file: "notes.txt", old: "row40\n", new: "CHANGED40\n" });
+			await run.waitForScreen((s) => s.includes("CHANGED40") && !s.includes("claude em"), "claude done");
+			// claude's activity text takes the room while it works: read the hint once it is idle again
+			await Bun.sleep(300);
+			expect(await run.screen()).not.toContain("trecho 2/3");
+			run.write("n");
+			await run.waitForScreen((s) => /trecho \d\/4/.test(s), "trecho i/4");
+		},
+		SLOW,
+	);
+});
+
 describe("fix: trechos near the top of the file, clamped to the same scroll, are each a stop for n", () => {
 	test(
 		"lines 1 and 3 changed: n goes to the first, then the second, then line 40's",

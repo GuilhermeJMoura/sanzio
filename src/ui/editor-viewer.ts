@@ -117,6 +117,7 @@ export function createViewer(renderer: CliRenderer, style: SyntaxStyle, onEditAt
 			right.gutter.visible = split;
 			let changed: boolean;
 			let firstJust: number;
+			const before = hunks;
 			if (split) {
 				const view = splitView(model.ops, model.justLines);
 				changed = left.show(view.left, model.path);
@@ -131,7 +132,8 @@ export function createViewer(renderer: CliRenderer, style: SyntaxStyle, onEditAt
 				hunks = hunkStarts(rows);
 			}
 			const reset = shown.path !== model.path || shown.mode !== model.mode;
-			if (reset) landed = null;
+			// a new trecho list (another file, layout or edit) leaves no trecho to count from
+			if (reset || hunks.join() !== before.join()) landed = null;
 			// each new edit (a new justLines list) jumps to what claude just wrote, even at the same row as the last one;
 			// the user's scroll stays when only the age or the gutter changed
 			const newEdit = model.justLines.length > 0 && model.justLines !== shown.justLines;
