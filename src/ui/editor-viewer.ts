@@ -2,8 +2,8 @@ import type { CliRenderer, Renderable, SimpleHighlight, SyntaxStyle } from "@ope
 import { BoxRenderable, CodeRenderable, LineNumberRenderable, pathToFiletype } from "@opentui/core";
 import type { ViewerMode } from "$types/edit.ts";
 import type { DiffOp, DiffRow } from "$types/observe.ts";
-import type { DiffView } from "$types/workspace.ts";
-import { contextRows } from "../observe/diff.ts";
+import type { DiffView, HunkPosition } from "$types/workspace.ts";
+import { hunkStarts } from "../observe/diff.ts";
 import { diffView, splitView } from "./diff-view.ts";
 import { theme } from "./theme.ts";
 
@@ -105,6 +105,9 @@ export function createViewer(renderer: CliRenderer, style: SyntaxStyle, onEditAt
 	}
 
 	let shown = { path: null as string | null, mode: "diff" as ViewerMode, justLines: [] as number[] };
+	// rows where the shown trechos start, and the trecho the last n / p left at the top (with that top row)
+	let hunks: number[] = [];
+	let landed: { index: number; top: number } | null = null;
 	return {
 		box,
 		update(model: { path: string; rows: DiffRow[]; ops: DiffOp[]; justLines: number[]; mode: ViewerMode }) {
@@ -119,13 +122,16 @@ export function createViewer(renderer: CliRenderer, style: SyntaxStyle, onEditAt
 				changed = left.show(view.left, model.path);
 				changed = right.show(view.right, model.path) || changed;
 				firstJust = view.firstJust;
+				hunks = view.hunks;
 			} else {
-				const rows = model.mode === "marked" ? model.ops : contextRows(model.ops);
-				const view = diffView(model.mode === "diff" ? model.rows : rows, model.justLines);
+				const rows = model.mode === "marked" ? model.ops : model.rows;
+				const view = diffView(rows, model.justLines);
 				changed = single.show(view, model.path);
 				firstJust = view.firstJust;
+				hunks = hunkStarts(rows);
 			}
 			const reset = shown.path !== model.path || shown.mode !== model.mode;
+			if (reset) landed = null;
 			// each new edit (a new justLines list) jumps to what claude just wrote, even at the same row as the last one;
 			// the user's scroll stays when only the age or the gutter changed
 			const newEdit = model.justLines.length > 0 && model.justLines !== shown.justLines;
@@ -147,6 +153,8 @@ export function createViewer(renderer: CliRenderer, style: SyntaxStyle, onEditAt
 			right.gutter.visible = false;
 			single.show(diffView(rows, []), path);
 			shown = { path: null, mode: "diff", justLines: [] };
+			hunks = [];
+			landed = null;
 		},
 		scroll(lines: number) {
 			for (const pane of panes()) {
@@ -154,6 +162,31 @@ export function createViewer(renderer: CliRenderer, style: SyntaxStyle, onEditAt
 			}
 		},
 		scrollSideways,
+		/**
+		 * `n` / `p`: every visible pane to the next / previous trecho after the top row, its first row under the same
+		 * margin as claude's edits; wraps around. Null when the file has no trechos.
+		 */
+		jumpHunk(direction: 1 | -1): HunkPosition | null {
+			const all = panes();
+			const top = all[0]?.code.scrollY ?? 0;
+			const targets = hunks.map((row) => Math.max(0, row - JUST_TOP_MARGIN));
+			const total = targets.length;
+			if (total === 0) return null;
+			let index: number;
+			// near the end the view stops short of a trecho's row: count from the trecho it is on, not from the top
+			if (landed && landed.top === top) index = (landed.index + direction + total) % total;
+			else if (direction > 0)
+				index = Math.max(
+					0,
+					targets.findIndex((row) => row > top),
+				);
+			else index = targets.findLastIndex((row) => row < top);
+			if (index < 0) index = total - 1;
+			const target = targets[index] ?? 0;
+			for (const pane of all) pane.code.scrollY = Math.min(pane.code.maxScrollY, target);
+			landed = { index, top: all[0]?.code.scrollY ?? 0 };
+			return { index: index + 1, total };
+		},
 		/** File line at the top of the view, where `i` puts the cursor. */
 		topLine(): number {
 			const pane = panes().at(-1);

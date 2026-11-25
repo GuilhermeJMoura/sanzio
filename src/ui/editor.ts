@@ -208,6 +208,7 @@ export function createEditor(
 		},
 		scroll: viewer.scroll,
 		scrollSideways: viewer.scrollSideways,
+		jumpHunk: viewer.jumpHunk,
 		topLine: viewer.topLine,
 	};
 }

@@ -154,6 +154,8 @@ export interface SplitView {
 	left: DiffView;
 	right: DiffView;
 	firstJust: number;
+	/** rows where the trechos start, both halves read together */
+	hunks: number[];
 }
 
 export interface WorkspaceViewModel {

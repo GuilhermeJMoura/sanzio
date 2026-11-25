@@ -1,6 +1,7 @@
 import type { ViewerMode } from "$types/edit.ts";
 import type { DiffOp, DiffRow } from "$types/observe.ts";
 import type { DiffView, SplitView } from "$types/workspace.ts";
+import { hunkStarts } from "../observe/diff.ts";
 import { CLAUDE_MARK, theme } from "./theme.ts";
 
 const d = theme;
@@ -101,5 +102,10 @@ export function splitView(ops: DiffOp[], justLines: number[]): SplitView {
 	}
 	align();
 	const newSide = diffView(right, justLines, "new");
-	return { left: diffView(left, [], "old"), right: newSide, firstJust: newSide.firstJust };
+	return {
+		left: diffView(left, [], "old"),
+		right: newSide,
+		firstJust: newSide.firstJust,
+		hunks: hunkStarts(left, right),
+	};
 }
