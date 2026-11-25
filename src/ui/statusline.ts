@@ -8,6 +8,7 @@ const d = theme;
 
 /** What the status line may leave out, in the order it gives way when the screen is too narrow. */
 const DROPS: StatusOptional[] = [
+	"hunk",
 	"longHint",
 	"hint",
 	"longWarning",
@@ -55,6 +56,7 @@ function rightParts(m: StatusModel, show: Set<StatusOptional>): Segment[] {
 				? "modo conversa · editor abre na 1ª edição"
 				: "modo conversa";
 	if (hint && show.has("hint")) tail.push([{ text: hint, fg: d.dim }]);
+	if (m.hunk && show.has("hunk")) tail.push([{ text: `trecho ${m.hunk.index}/${m.hunk.total}`, fg: d.dim }]);
 	if (show.has("editor"))
 		tail.push([
 			{ text: "ctrl+e", fg: d.accent },

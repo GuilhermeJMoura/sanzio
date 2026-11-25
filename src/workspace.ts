@@ -124,6 +124,7 @@ export function createWorkspace(
 				editing: edit.active,
 				dirty: edit.dirty,
 				invalidTheme,
+				hunk: null,
 				width: renderer.width,
 			},
 		};
