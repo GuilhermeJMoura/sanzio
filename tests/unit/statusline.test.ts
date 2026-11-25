@@ -177,10 +177,14 @@ describe("pular-entre-trechos AC5 trecho i/n on the status line", () => {
 
 	test("on a narrowing screen it goes before every other hint", () => {
 		const model = { ...base, hunk: { index: 2, total: 5 }, editing: true };
-		const wide = statusParts({ ...model, width: 200 }).right.map((s) => s.text).join("");
+		const wide = statusParts({ ...model, width: 200 })
+			.right.map((s) => s.text)
+			.join("");
 		expect(wide).toContain("trecho 2/5");
 		for (let width = 199; width >= 40; width--) {
-			const r = statusParts({ ...model, width }).right.map((s) => s.text).join("");
+			const r = statusParts({ ...model, width })
+				.right.map((s) => s.text)
+				.join("");
 			if (r.includes("trecho")) continue;
 			expect(r).toContain("ctrl+s salvar");
 			expect(r).toContain("ctrl+e editor");
