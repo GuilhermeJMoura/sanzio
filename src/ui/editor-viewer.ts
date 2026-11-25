@@ -169,18 +169,21 @@ export function createViewer(renderer: CliRenderer, style: SyntaxStyle, onEditAt
 		jumpHunk(direction: 1 | -1): HunkPosition | null {
 			const all = panes();
 			const top = all[0]?.code.scrollY ?? 0;
+			const max = all[0]?.code.maxScrollY ?? 0;
 			const targets = hunks.map((row) => Math.max(0, row - JUST_TOP_MARGIN));
 			const total = targets.length;
 			if (total === 0) return null;
+			// near the top or the end of the file several trechos clamp to one scroll: each is still a stop, so a
+			// trecho counts as ahead unless it sits right at the margin of the view
+			const ahead = (i: number) => {
+				const at = Math.min(max, targets[i] ?? 0);
+				return at > top || (at === top && (hunks[i] ?? 0) !== top + JUST_TOP_MARGIN);
+			};
+			const indices = targets.map((_, i) => i);
 			let index: number;
-			// near the end the view stops short of a trecho's row: count from the trecho it is on, not from the top
 			if (landed && landed.top === top) index = (landed.index + direction + total) % total;
-			else if (direction > 0)
-				index = Math.max(
-					0,
-					targets.findIndex((row) => row > top),
-				);
-			else index = targets.findLastIndex((row) => row < top);
+			else if (direction > 0) index = Math.max(0, indices.findIndex(ahead));
+			else index = indices.findLastIndex((i) => Math.min(max, targets[i] ?? 0) < top);
 			if (index < 0) index = total - 1;
 			const target = targets[index] ?? 0;
 			for (const pane of all) pane.code.scrollY = Math.min(pane.code.maxScrollY, target);

@@ -170,3 +170,23 @@ describe("AC6 n / p only jump in the viewer, with trechos", () => {
 		SLOW,
 	);
 });
+
+describe("fix: trechos near the top of the file, clamped to the same scroll, are each a stop for n", () => {
+	test(
+		"lines 1 and 3 changed: n goes to the first, then the second, then line 40's",
+		async () => {
+			run = await openNotes(`${ROWS.join("\n")}\n`);
+			const near = ROWS.map((line, i) => ([0, 2, 39].includes(i) ? `CHANGED${i + 1}` : line));
+			await run.claude({ op: "write", file: "notes.txt", content: `${near.join("\n")}\n` });
+			await run.waitForScreen((s) => s.includes("CHANGED1 "), "claude's trechos");
+			await run.click("CHANGED1 ");
+			await Bun.sleep(100);
+			run.write("v");
+			await run.waitForScreen((s) => s.includes("v arquivo"), "whole file");
+			await jump(run, "n", "row1", "trecho 1/3");
+			await jump(run, "n", "row1", "trecho 2/3");
+			await jump(run, "n", "row37", "trecho 3/3");
+		},
+		SLOW,
+	);
+});
