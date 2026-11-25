@@ -56,14 +56,18 @@ describe("AC2 p goes to the trecho before", () => {
 });
 
 describe("AC3 n past the last trecho wraps to the first, p before the first to the last", () => {
-	test("n n n wraps; p wraps back", async () => {
+	test("n on the last trecho goes back to the first", async () => {
 		run = await openTrechos("marked");
-		await jump(run, "n", "row27", "trecho 2/3");
-		run.write("n");
+		run.write("nn");
 		await run.waitForScreen((s) => s.includes("trecho 3/3") && s.includes("CHANGED50"), "the last trecho");
 		await jump(run, "n", "row7", "trecho 1/3");
+	});
+
+	test("p on the first trecho goes to the last", async () => {
+		run = await openTrechos("marked");
+		await jump(run, "p", "row7", "trecho 1/3");
 		run.write("p");
-		await run.waitForScreen((s) => s.includes("trecho 3/3") && s.includes("CHANGED50"), "back to the last");
+		await run.waitForScreen((s) => s.includes("trecho 3/3") && s.includes("CHANGED50"), "the last trecho");
 	});
 });
 
