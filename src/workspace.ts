@@ -3,7 +3,7 @@ import { basename, isAbsolute, join, relative } from "node:path";
 import type { BoxRenderable, CliRenderer, EmbeddedTerminalRenderable, KeyEvent } from "@opentui/core";
 import type { GitMark, HookEvent, RepoInfo } from "$types/observe.ts";
 import type { SessionState } from "$types/session.ts";
-import type { ExplorerItem, PaneId, WorkspaceState, WorkspaceViewModel } from "$types/workspace.ts";
+import type { ExplorerItem, HunkPosition, PaneId, WorkspaceState, WorkspaceViewModel } from "$types/workspace.ts";
 import { createEditController } from "./edit-controller.ts";
 import { addedLines } from "./observe/diff.ts";
 import { SessionChanges } from "./observe/session-changes.ts";
@@ -52,6 +52,8 @@ export function createWorkspace(
 	let graceUntil = 0;
 	let stopWatch: () => void = () => {};
 	let items: ExplorerItem[] = [];
+	// the trecho n / p went to, shown while its file stays open
+	let hunk: { path: string; position: HunkPosition } | null = null;
 
 	const claudeActive = () => calls.active(now()) || now() < graceUntil || sessionState === "working";
 	const lastEditPath = () => changes.lastEdit?.path ?? null;
@@ -93,6 +95,8 @@ export function createWorkspace(
 		const last = changes.lastEdit;
 		const totals = changes.totals();
 		const edit = editing.model(state.open);
+		// another file open drops the trecho hint for good, not just while it is away
+		if (hunk && hunk.path !== state.open) hunk = null;
 		return {
 			visible: workspaceVisible(state),
 			sizes: paneSizes(renderer.width, renderer.height),
@@ -124,6 +128,7 @@ export function createWorkspace(
 				editing: edit.active,
 				dirty: edit.dirty,
 				invalidTheme,
+				hunk: hunk?.position ?? null,
 				width: renderer.width,
 			},
 		};
@@ -152,6 +157,8 @@ export function createWorkspace(
 		const content = await readText(join(repo.root, path));
 		await editing.external(path, content);
 		if (!changes.apply({ path, content, byClaude, tool, justLines, at: now() })) return;
+		// new text means a new trecho list: the old position would point into the wrong one
+		if (hunk?.path === path) hunk = null;
 		if (content === null) files = files.filter((f) => f !== path);
 		else if (!files.includes(path)) files = [...files, path];
 		if (!byClaude) return;
@@ -203,6 +210,13 @@ export function createWorkspace(
 			else if (columns) view.scrollEditorSideways(columns);
 			else if (key.name === "i" && plain && state.open) void editing.enter(state.open, view.editorTopLine());
 			else if (key.name === "v" && plain && state.open) set({ ...state, viewer: nextViewerMode(state.viewer) });
+			else if ((key.name === "n" || key.name === "p") && plain && state.open) {
+				const position = view.jumpEditorHunk(key.name === "n" ? 1 : -1);
+				if (position) {
+					hunk = { path: state.open, position };
+					render();
+				}
+			}
 		}
 	};
 

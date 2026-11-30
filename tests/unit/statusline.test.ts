@@ -15,6 +15,7 @@ const base: StatusModel = {
 	editing: false,
 	dirty: false,
 	invalidTheme: null,
+	hunk: null,
 	width: 120,
 };
 const text = (model: StatusModel) => {
@@ -163,5 +164,32 @@ describe("foco-pelo-teclado AC6 ctrl+o foco beside ctrl+e editor", () => {
 			last = now;
 		}
 		expect(dropped).toEqual(["edit", "focus", "follow", "editor"]);
+	});
+});
+
+describe("pular-entre-trechos AC5 trecho i/n on the status line", () => {
+	test("shows the selected trecho and the total, before the shortcuts; nothing without one", () => {
+		expect(text({ ...base, hunk: { index: 2, total: 5 }, width: 200 })).toContain(
+			"+12 −3 · 4 arq  trecho 2/5 · ctrl+e editor · ctrl+o foco · f seguir ",
+		);
+		expect(text(base)).not.toContain("trecho");
+	});
+
+	test("on a narrowing screen it goes before every other hint", () => {
+		const model = { ...base, hunk: { index: 2, total: 5 }, editing: true };
+		const wide = statusParts({ ...model, width: 200 })
+			.right.map((s) => s.text)
+			.join("");
+		expect(wide).toContain("trecho 2/5");
+		for (let width = 199; width >= 40; width--) {
+			const r = statusParts({ ...model, width })
+				.right.map((s) => s.text)
+				.join("");
+			if (r.includes("trecho")) continue;
+			expect(r).toContain("ctrl+s salvar");
+			expect(r).toContain("ctrl+e editor");
+			return;
+		}
+		throw new Error("trecho 2/5 never dropped");
 	});
 });

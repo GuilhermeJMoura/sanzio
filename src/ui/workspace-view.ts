@@ -59,6 +59,7 @@ export function createWorkspaceView(
 		root,
 		scrollEditor: editor.scroll,
 		scrollEditorSideways: editor.scrollSideways,
+		jumpEditorHunk: editor.jumpHunk,
 		editorTopLine: editor.topLine,
 		editSurface: editor.surface,
 		render(vm: WorkspaceViewModel) {

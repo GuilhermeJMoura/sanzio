@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { addedLines, contextRows, diffLines, diffStats, splitLines } from "../../src/observe/diff.ts";
+import type { DiffRow } from "$types/observe.ts";
+import { addedLines, contextRows, diffLines, diffStats, hunkStarts, splitLines } from "../../src/observe/diff.ts";
 
 const file = (n: number) => Array.from({ length: n }, (_, i) => `line ${i + 1}`);
 
@@ -53,5 +54,24 @@ describe("AC2 diff with context", () => {
 	test("addedLines reads the new-file line numbers of + lines in a structuredPatch", () => {
 		const hunks = [{ oldStart: 4, oldLines: 3, newStart: 4, newLines: 4, lines: [" x", "-y", "+Y", "+Z", " w"] }];
 		expect(addedLines(hunks)).toEqual([5, 6]);
+	});
+});
+
+describe("pular-entre-trechos: trechos are runs of changed rows", () => {
+	const row = (kind: "eq" | "add" | "del"): DiffRow => ({ kind, text: kind, oldNo: 1, newNo: 1 });
+	const gap: DiffRow = { kind: "gap", skipped: 4 };
+
+	test("a run of added and removed rows is one trecho; an equal line or a gap splits them", () => {
+		expect(hunkStarts([row("eq"), row("del"), row("add"), row("eq"), row("add"), gap, row("del")])).toEqual([1, 4, 6]);
+	});
+
+	test("no changes, no trechos", () => {
+		expect(hunkStarts([row("eq"), gap, row("eq")])).toEqual([]);
+	});
+
+	test("side by side halves are read together: a blank beside a change belongs to it", () => {
+		const left = [row("eq"), row("del"), row("del"), row("eq"), null, row("eq")];
+		const right = [row("eq"), row("add"), null, row("eq"), row("add"), row("eq")];
+		expect(hunkStarts(left, right)).toEqual([1, 4]);
 	});
 });

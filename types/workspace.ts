@@ -40,12 +40,20 @@ export interface StatusModel {
 	dirty: boolean;
 	/** the configured theme name when it is not a theme (verniz is used instead), else null */
 	invalidTheme: string | null;
+	/** the trecho `n` / `p` went to in the open file, 1-based, or null */
+	hunk: HunkPosition | null;
 	/** screen columns: the line is fitted to them, dropping what may go */
 	width: number;
 }
 
+export interface HunkPosition {
+	index: number;
+	total: number;
+}
+
 /** What the status line may leave out or shorten on a narrow screen. */
 export type StatusOptional =
+	| "hunk"
 	| "longHint"
 	| "hint"
 	| "longWarning"
@@ -146,6 +154,8 @@ export interface SplitView {
 	left: DiffView;
 	right: DiffView;
 	firstJust: number;
+	/** rows where the trechos start, both halves read together */
+	hunks: number[];
 }
 
 export interface WorkspaceViewModel {
